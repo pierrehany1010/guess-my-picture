@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0d0d1a" />
+<title>Guess My Picture 🎭</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+/* ═══════════════════════════════════════════════════
+   Guess My Picture — Party Game UI
+   Aesthetic: Neon arcade / late-night game show
+   Font: Fredoka One (display) + Nunito (body)
+═══════════════════════════════════════════════════ */
+:root {
+  --bg:        #0d0d1a;
+  --surface:   #16162a;
+  --surface2:  #1e1e38;
+  --border:    #2e2e55;
+  --neon-pink: #ff2d78;
+  --neon-cyan: #00e5ff;
+  --neon-gold: #ffd600;
+  --neon-green:#39ff14;
+  --text:      #e8e8ff;
+  --text-muted:#7070a0;
+  --radius:    14px;
+  --shadow:    0 8px 32px rgba(0,0,0,.5);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  font-size: 16px;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 20% 10%, rgba(255,45,120,.05) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Layout ─────────────────────────────────────── */
+#app { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+
+.screen { width: 100%; max-width: 900px; animation: fadeIn .4s ease; will-change: opacity, transform; }
+.screen.hidden { display: none !important; }
+
+@keyframes fadeIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+
+/* ── Typography ─────────────────────────────────── */
+h1, h2, h3 { font-family: 'Fredoka One', cursive; letter-spacing: .5px; }
+
+.game-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  background: linear-gradient(135deg, var(--neon-pink), var(--neon-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-align: center;
+  line-height: 1;
+  margin-bottom: .25em;
+  filter: drop-shadow(0 0 20px rgba(255,45,120,.4));
+}
+.game-subtitle {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  margin-bottom: 2rem;
+}
+
+/* ── Cards ──────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+.card + .card { margin-top: 16px; }
+
+/* ── Buttons ────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 12px 28px;
+  border: none; border-radius: 100px;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem; letter-spacing: .5px;
+  cursor: pointer; transition: transform .15s, box-shadow .15s, opacity .15s;
+  text-decoration: none;
+}
+.btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.btn-primary { background: linear-gradient(135deg, var(--neon-pink), #c2185b); color: #fff; }
+.btn-secondary { background: linear-gradient(135deg, var(--neon-cyan), #0097a7); color: #000; }
+.btn-gold    { background: linear-gradient(135deg, var(--neon-gold), #f57f17); color: #000; }
+.btn-green   { background: linear-gradient(135deg, var(--neon-green), #2e7d32); color: #000; }
+.btn-ghost   { background: transparent; border: 2px solid var(--border); color: var(--text); }
+.btn-danger  { background: linear-gradient(135deg, #ff5252, #b71c1c); color: #fff; }
+.btn-sm { padding: 8px 18px; font-size: .95rem; }
+.btn-full { width: 100%; }
+
+/* ── Inputs ─────────────────────────────────────── */
+.input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  font-size: 1rem;
+  padding: 12px 16px;
+  transition: border-color .2s;
+  outline: none;
+}
+.input:focus { border-color: var(--neon-cyan); }
+.input::placeholder { color: var(--text-muted); }
+
+label.field-label { display: block; color: var(--text-muted); font-size: .85rem; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .8px; }
+
+
+/* ── Pill badge ─────────────────────────────────── */
+.badge {
+  display: inline-block; padding: 3px 12px;
+  border-radius: 100px; font-size: .8rem; font-weight: 700;
+}
+.badge-pink  { background: rgba(255,45,120,.2); color: var(--neon-pink); border: 1px solid var(--neon-pink); }
+.badge-cyan  { background: rgba(0,229,255,.15); color: var(--neon-cyan); border: 1px solid var(--neon-cyan); }
+.badge-gold  { background: rgba(255,214,0,.15);  color: var(--neon-gold);  border: 1px solid var(--neon-gold); }
+.badge-green { background: rgba(57,255,20,.12);  color: var(--neon-green); border: 1px solid var(--neon-green); }
+.badge-muted { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border); }
+
+/* ── Firebase connection notice ─────────────────── */
+#fbNotice {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+  background: linear-gradient(135deg, #b71c1c, #880e4f);
+  color: #fff; text-align: center; padding: 10px 16px;
+  font-weight: 700; font-size: .85rem; display: none;
+}
+#fbNotice a { color: var(--neon-gold); text-decoration: underline; }
+
+/* ═══ SCREENS ════════════════════════════════════ */
+
+/* ── Home ───────────────────────────────────────── */
+#homeScreen { padding-top: 48px; }
+.home-logo { font-size: 5rem; text-align: center; margin-bottom: .5rem; animation: float 3s ease-in-out infinite; will-change: transform; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+.home-form { display: flex; flex-direction: column; gap: 16px; max-width: 400px; margin: 0 auto; }
+
+.home-divider { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: .85rem; }
+.home-divider::before, .home-divider::after { content:''; flex:1; height:1px; background: var(--border); }
+
+/* ── Lobby ──────────────────────────────────────── */
+#lobbyScreen { padding-top: 32px; }
+.lobby-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.room-code-box { background: var(--surface2); border: 2px dashed var(--neon-cyan); border-radius: 12px; padding: 10px 20px; text-align: center; position: relative; }
+.room-code-box small { color: var(--text-muted); font-size: .75rem; display: block; }
+.room-code-row { display:flex; align-items:center; gap:10px; }
+.room-code-value { font-family: 'Fredoka One', cursive; font-size: 2rem; color: var(--neon-cyan); letter-spacing: 4px; }
+.copy-code-btn { background: var(--surface); border: 1px solid var(--border); color: var(--neon-cyan); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: .9rem; }
+.copy-code-btn:hover { border-color: var(--neon-cyan); }
+
+.player-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+.player-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  transition: border-color .2s;
+}
+.player-card.host { border-color: var(--neon-gold); }
+.player-avatar { font-size: 2rem; margin-bottom: 6px; }
+.player-name { font-weight: 800; font-size: .95rem; word-break: break-word; }
+.player-host-tag { font-size: .72rem; color: var(--neon-gold); font-weight: 700; }
+
+.lobby-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+
+/* ── Assigning ──────────────────────────────────── */
+#assigningScreen { padding-top: 32px; }
+.assigning-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media(max-width:640px) { .assigning-grid { grid-template-columns: 1fr; } }
+
+.assignment-status-list { display: flex; flex-direction: column; gap: 8px; }
+.assignment-status-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface2); border-radius: 10px; padding: 10px 14px;
+  border: 1px solid var(--border);
+}
+.assignment-status-item.has-image { border-color: var(--neon-green); }
+.asl-icon { font-size: 1.3rem; }
+.asl-name { flex:1; font-weight: 700; font-size: .9rem; }
+
+/* Upload zone */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  position: relative;
+}
+.upload-zone:hover, .upload-zone.drag-over { border-color: var(--neon-cyan); background: rgba(0,229,255,.05); }
+.upload-zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.upload-preview { max-width: 100%; max-height: 140px; border-radius: 8px; margin-top: 10px; object-fit: contain; }
+
+/* ── Vote panel ─────────────────────────────────── */
+.vote-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,.82);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  animation: fadeIn .25s ease;
+}
+.vote-overlay.hidden { display: none !important; }
+
+.vote-card {
+  background: var(--surface);
+  border: 2px solid var(--neon-pink);
+  border-radius: 20px;
+  padding: 28px;
+  max-width: 480px; width: 100%;
+  text-align: center;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.vote-card h2 { font-size: 1.5rem; margin-bottom: 6px; }
+.vote-image { max-width: 100%; max-height: 220px; border-radius: 12px; margin: 14px auto; display: block; object-fit: contain; }
+.vote-bar { height: 8px; background: var(--border); border-radius: 100px; overflow: hidden; margin: 8px 0; }
+.vote-bar-fill { height: 100%; background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan)); transition: width .4s ease; }
+.vote-actions { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
+.vote-result-msg { font-size: 1.1rem; font-weight: 700; margin-top: 10px; }
+.vote-queue-note { font-size: .78rem; color: var(--text-muted); margin-top: 8px; }
+
+/* ── Playing ────────────────────────────────────── */
+#playingScreen { padding-top: 20px; }
+.playing-layout { display: grid; grid-template-columns: 1fr 320px; gap: 16px; }
+@media(max-width:720px) { .playing-layout { grid-template-columns: 1fr; } }
+
+.images-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.image-card {
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  transition: border-color .2s;
+}
+.image-card.done-player { border-color: var(--neon-green); opacity: .6; }
+.image-card img { width: 100%; height: 140px; object-fit: cover; display: block; }
+.image-card-footer { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; }
+.image-card-name { font-size: .85rem; font-weight: 700; }
+.image-card-status { font-size: 1rem; }
+
+.my-image-hidden {
+  height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 2.5rem; color: var(--text-muted); background: var(--surface); gap: 6px;
+}
+.my-image-hidden p { font-size: .8rem; color: var(--text-muted); }
+
+/* Chat */
+.chat-panel { display: flex; flex-direction: column; height: 500px; }
+.chat-messages {
+  flex: 1; overflow-y: auto; padding: 12px;
+  display: flex; flex-direction: column; gap: 6px;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+.chat-msg { font-size: .88rem; line-height: 1.4; }
+.chat-msg.system { color: var(--text-muted); font-style: italic; text-align: center; }
+.chat-msg.chat .msg-author { font-weight: 800; color: var(--neon-cyan); margin-right: 4px; }
+
+.chat-input-row { display: flex; gap: 8px; padding: 10px 0 0; border-top: 1px solid var(--border); }
+.chat-input { flex:1; }
+
+.quick-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0; }
+
+.guess-panel { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.guess-result { padding: 10px; border-radius: 10px; font-weight: 700; text-align: center; display: none; }
+.guess-result.correct { background: rgba(57,255,20,.15); color: var(--neon-green); }
+.guess-result.wrong   { background: rgba(255,82,82,.15);  color: #ff5252; }
+
+.player-status-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.psl-item { display:flex; align-items:center; gap:8px; font-size:.85rem; padding: 6px 10px; border-radius: 8px; background: var(--surface2); }
+.psl-icon { font-size: 1rem; }
+
+/* ── Round end ──────────────────────────────────── */
+#roundEndScreen { padding-top: 32px; text-align: center; }
+.reveal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin: 24px 0; }
+.reveal-card {
+  background: var(--surface2); border: 2px solid var(--border);
+  border-radius: 14px; overflow: hidden; text-align: center;
+}
+.reveal-card.correct { border-color: var(--neon-green); }
+.reveal-card.wrong   { border-color: #ff5252; }
+.reveal-card.no-image { border-color: var(--border); opacity: .5; }
+.reveal-card img { width:100%; height:140px; object-fit:cover; }
+.reveal-card-body { padding: 10px; }
+.reveal-card-name { font-weight: 800; font-size: .9rem; }
+.reveal-card-status { font-size: 1.3rem; margin-top: 4px; }
+.reveal-card-pts { font-size: .8rem; color: var(--neon-gold); font-weight: 700; }
+
+/* ── Leaderboard ────────────────────────────────── */
+.leaderboard { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.lb-item {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface2); border-radius: 12px; padding: 12px 16px;
+  border: 1px solid var(--border); transition: border-color .2s;
+}
+.lb-item:first-child { border-color: var(--neon-gold); box-shadow: 0 0 20px rgba(255,214,0,.2); }
+.lb-rank { font-family: 'Fredoka One', cursive; font-size: 1.5rem; width: 32px; text-align: center; }
+.lb-name { flex:1; font-weight: 800; }
+.lb-score { font-family: 'Fredoka One', cursive; font-size: 1.3rem; color: var(--neon-gold); }
+
+/* ── Game over ──────────────────────────────────── */
+#gameOverScreen { padding-top: 32px; text-align: center; }
+.winner-trophy { font-size: 5rem; animation: bounce 1s infinite; display: block; margin-bottom: 8px; }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-16px)} }
+
+/* ── Confetti ───────────────────────────────────── */
+.confetti-piece {
+  position: fixed; width: 10px; height: 10px; border-radius: 2px;
+  animation: confettiFall linear forwards;
+  pointer-events: none; z-index: 200;
+}
+@keyframes confettiFall {
+  0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+/* ── Utilities ──────────────────────────────────── */
+.text-center { text-align: center; }
+.mt-12 { margin-top: 12px; }
+.mt-20 { margin-top: 20px; }
+.mt-32 { margin-top: 32px; }
+.gap-12 { gap: 12px; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.flex-1 { flex: 1; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.flex-wrap { flex-wrap: wrap; }
+.w-full { width: 100%; }
+
+.section-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.2rem; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+/* Notification toast */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 300;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 20px;
+  box-shadow: var(--shadow);
+  animation: slideUp .3s ease;
+  max-width: 320px;
+  font-weight: 700;
+}
+@keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:none;opacity:1} }
+.toast.success { border-color: var(--neon-green); color: var(--neon-green); }
+.toast.error   { border-color: #ff5252; color: #ff5252; }
+.toast.info    { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 100px; }
+
+/* Mobile tweaks */
+@media(max-width:480px) {
+  .card { padding: 14px; }
+  .playing-layout { grid-template-columns: 1fr; }
+  .chat-panel { height: 260px; }
+
+  .btn { padding: 14px 20px; font-size: 1rem; min-height: 48px; }
+  .btn-sm { padding: 12px 16px; min-height: 44px; }
+  .input { padding: 14px 16px; font-size: 1rem; min-height: 48px; }
+
+  .images-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .image-card img { height: 110px; }
+  .my-image-hidden { height: 110px; }
+
+  .vote-image { max-height: 160px; }
+  .vote-card { padding: 18px; }
+  .vote-actions { flex-direction: column; }
+  .vote-actions .btn { width: 100%; }
+
+  .assigning-grid { grid-template-columns: 1fr; }
+
+  .home-form { padding: 0 4px; }
+  .game-title { font-size: clamp(2rem, 10vw, 3.5rem); }
+
+  .player-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+
+  #playingScreen > div:first-child { flex-direction: column; align-items: flex-start; gap: 8px; }
+
+  .quick-actions { gap: 6px; }
+  .quick-actions .btn { flex: 1; padding: 10px 6px; font-size: .85rem; }
+
+  .chat-input-row { gap: 6px; }
+
+  .reveal-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .reveal-card img { height: 110px; }
+
+  .lobby-actions { flex-direction: column; }
+  .lobby-actions .btn { width: 100%; }
+}
+
+@supports (-webkit-touch-callout: none) {
+  .input, select.input { font-size: 16px !important; }
+}
+
+@media (hover: none) {
+  .btn:hover:not(:disabled) { transform: none; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="fbNotice">
+  ⚠️ Still connecting to the multiplayer server… if this stays up, check the Firebase config in the page source (look for "PASTE YOUR FIREBASE CONFIG HERE").
+</div>
+
+<div id="app">
+
+  <!-- ══════════════════════════════════════
+       HOME SCREEN
+  ══════════════════════════════════════ -->
+  <div id="homeScreen" class="screen">
+    <div class="home-logo">🎭</div>
+    <h1 class="game-title">Guess My Picture</h1>
+    <p class="game-subtitle">A party game where you can't see your own image!</p>
+
+    <div class="home-form">
+      <div>
+        <label class="field-label">Your Name</label>
+        <input id="playerNameInput" class="input" type="text" placeholder="Enter your name…" maxlength="20" />
+      </div>
+
+      <div>
+        <label class="field-label">Create a New Room</label>
+        <button id="createRoomBtn" class="btn btn-primary btn-full">🎲 Create Room</button>
+      </div>
+
+      <div class="home-divider">or join existing</div>
+
+      <div>
+        <label class="field-label">Room Code</label>
+        <input id="roomCodeInput" class="input" type="text" placeholder="e.g. ABCD" maxlength="6" style="text-transform:uppercase;letter-spacing:4px;" />
+      </div>
+      <button id="joinRoomBtn" class="btn btn-secondary btn-full">🚪 Join Room</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       LOBBY SCREEN
+  ══════════════════════════════════════ -->
+  <div id="lobbyScreen" class="screen hidden">
+    <div class="lobby-header">
+      <h2 style="font-family:'Fredoka One',cursive;font-size:1.8rem;">🎮 Lobby</h2>
+      <div class="room-code-box">
+        <small>Room Code — share with friends</small>
+        <div class="room-code-row">
+          <div class="room-code-value" id="lobbyRoomCode">----</div>
+          <button class="copy-code-btn" id="copyCodeBtn" title="Copy room code">📋</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Players (<span id="playerCount">0</span>)</div>
+      <div id="playerGrid" class="player-grid"></div>
+    </div>
+
+    <div class="card mt-12">
+      <div class="section-title">How to Play</div>
+      <p style="color:var(--text-muted);font-size:.9rem;line-height:1.7;">
+        1️⃣ Each player picks an image for another player (with a secret label).<br>
+        2️⃣ Everyone votes to approve the image assignment.<br>
+        3️⃣ You can see everyone's images <strong>except your own</strong>.<br>
+        4️⃣ Ask questions in chat to figure out your image.<br>
+        5️⃣ Guess correctly to earn points — the faster you guess, the more you earn!<br>
+        6️⃣ Forfeit if you give up — no penalty, just no points.<br>
+        7️⃣ Play as many rounds as you like — the host presses <strong>End Game</strong> whenever you're done.
+      </p>
+    </div>
+
+    <div class="lobby-actions" id="lobbyActions">
+      <button id="startGameBtn" class="btn btn-primary hidden">🚀 Start Game</button>
+      <button id="leaveLobbyBtn" class="btn btn-ghost">🚪 Leave</button>
+    </div>
+    <p id="waitingMsg" class="text-center mt-12" style="color:var(--text-muted);">Waiting for host to start…</p>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       ASSIGNING SCREEN
+  ══════════════════════════════════════ -->
+  <div id="assigningScreen" class="screen hidden">
+    <div class="mt-12" style="margin-bottom:20px;">
+      <h2 style="font-family:'Fredoka One',cursive;font-size:1.8rem;">🖼️ Assign Images</h2>
+    </div>
+
+    <div class="assigning-grid">
+      <!-- Left: assignment form -->
+      <div class="card">
+        <div class="section-title">Pick an image for someone</div>
+
+        <div style="margin-bottom:14px;">
+          <label class="field-label">Assign to</label>
+          <select id="targetPlayerSelect" class="input" style="appearance:none;-webkit-appearance:none;cursor:pointer;">
+            <option value="">— Select a player —</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label class="field-label">Upload image</label>
+          <div class="upload-zone" id="uploadZone">
+            <input type="file" id="fileInput" accept="image/*" />
+            <p>📂 Click or drag &amp; drop an image</p>
+            <img id="uploadPreview" class="upload-preview hidden" alt="preview" />
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label class="field-label">Or paste image URL</label>
+          <input id="imageUrlInput" class="input" type="url" placeholder="https://…" />
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <label class="field-label">Secret answer label</label>
+          <input id="imageLabelInput" class="input" type="text" placeholder="e.g. Lion, Messi, Titanic…" maxlength="60" />
+          <small style="color:var(--text-muted);font-size:.78rem;margin-top:4px;display:block;">Only revealed when the player guesses correctly.</small>
+        </div>
+
+        <button id="submitAssignmentBtn" class="btn btn-primary btn-full">📨 Submit for Vote</button>
+      </div>
+
+      <!-- Right: status -->
+      <div class="card">
+        <div class="section-title">Assignment Status</div>
+        <div id="assignmentStatusList" class="assignment-status-list"></div>
+
+        <div class="mt-20" id="hostStartPanel">
+          <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:12px;">When ready, start the game. Players without images will be skipped.</p>
+          <button id="startPlayingBtn" class="btn btn-gold btn-full hidden">🎮 Start Playing!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       PLAYING SCREEN
+  ══════════════════════════════════════ -->
+  <div id="playingScreen" class="screen hidden">
+    <div class="flex items-center justify-between flex-wrap gap-12" style="margin-bottom:16px;">
+      <h2 style="font-family:'Fredoka One',cursive;font-size:1.6rem;">🎭 Guess Your Image!</h2>
+      <div class="flex gap-12 items-center">
+        <button id="forfeitBtn" class="btn btn-danger btn-sm">🏳️ Forfeit</button>
+        <button id="endGameBtn" class="btn btn-ghost btn-sm hidden">⛔ End Game</button>
+      </div>
+    </div>
+
+    <div class="playing-layout">
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <div class="section-title">Images (you can't see yours!)</div>
+          <div id="imagesGrid" class="images-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">Your Guess</div>
+          <div class="guess-panel">
+            <div class="flex gap-12">
+              <input id="guessInput" class="input flex-1" type="text" placeholder="Type your guess…" />
+              <button id="submitGuessBtn" class="btn btn-gold">🎯 Guess</button>
+            </div>
+            <div id="guessResult" class="guess-result"></div>
+          </div>
+        </div>
+
+        <div class="card mt-12">
+          <div class="section-title">Player Status</div>
+          <div id="playerStatusList" class="player-status-list"></div>
+        </div>
+      </div>
+
+      <div class="card chat-panel">
+        <div class="section-title">💬 Chat</div>
+        <div id="chatMessages" class="chat-messages"></div>
+
+        <div class="quick-actions">
+          <button class="btn btn-secondary btn-sm" data-quick="Yes!">✅ Yes</button>
+          <button class="btn btn-danger btn-sm"   data-quick="No!">❌ No</button>
+          <button class="btn btn-ghost btn-sm"    data-quick="Maybe!">🤔 Maybe</button>
+        </div>
+
+        <div class="chat-input-row">
+          <input id="chatInput" class="input chat-input" type="text" placeholder="Ask a question…" maxlength="300" />
+          <button id="sendChatBtn" class="btn btn-secondary btn-sm">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       ROUND END SCREEN
+  ══════════════════════════════════════ -->
+  <div id="roundEndScreen" class="screen hidden">
+    <h2 class="game-title" style="font-size:2.5rem;margin-bottom:8px;">Round Over! 🎬</h2>
+    <p id="roundEndSubtitle" style="color:var(--text-muted);text-align:center;margin-bottom:24px;"></p>
+
+    <div class="reveal-grid" id="revealGrid"></div>
+
+    <div class="card mt-20">
+      <div class="section-title">🏆 Scoreboard</div>
+      <ul id="roundEndLeaderboard" class="leaderboard"></ul>
+    </div>
+
+    <div class="flex justify-center gap-12 mt-20 flex-wrap">
+      <button id="nextRoundBtn" class="btn btn-primary hidden">▶️ Next Round</button>
+      <button id="hostEndGameBtn" class="btn btn-danger hidden">🏁 End Game</button>
+      <p id="waitingNextRound" style="color:var(--text-muted);">Waiting for host…</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       GAME OVER SCREEN
+  ══════════════════════════════════════ -->
+  <div id="gameOverScreen" class="screen hidden">
+    <span class="winner-trophy">🏆</span>
+    <h1 class="game-title">Game Over!</h1>
+    <p id="winnerAnnounce" style="text-align:center;font-size:1.2rem;margin:12px 0 28px;color:var(--neon-gold);font-weight:800;"></p>
+
+    <div class="card">
+      <div class="section-title">Final Scores</div>
+      <ul id="finalLeaderboard" class="leaderboard"></ul>
+    </div>
+
+    <div class="flex justify-center gap-12 mt-32 flex-wrap">
+      <button id="playAgainBtn" class="btn btn-primary hidden">🔄 Play Again</button>
+      <button id="homeBtn" class="btn btn-ghost">🏠 Home</button>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<!-- ══════════════════════════════════════
+     VOTE OVERLAY (global)
+══════════════════════════════════════ -->
+<div id="voteOverlay" class="vote-overlay hidden">
+  <div class="vote-card">
+    <h2>🗳️ Vote on this image!</h2>
+    <p id="voteDesc" style="color:var(--text-muted);font-size:.9rem;margin:6px 0;"></p>
+    <img id="voteImage" class="vote-image" src="" alt="Image to vote on" />
+    <div class="vote-bar">
+      <div id="voteBarFill" class="vote-bar-fill" style="width:0%"></div>
+    </div>
+    <p id="voteTallyText" style="color:var(--text-muted);font-size:.85rem;"></p>
+    <div id="voteActions" class="vote-actions">
+      <button id="approveBtn" class="btn btn-green">✅ Approve</button>
+      <button id="rejectBtn"  class="btn btn-danger">❌ Reject</button>
+    </div>
+    <p id="voteResultMsg" class="vote-result-msg hidden"></p>
+    <p id="voteQueueNote" class="vote-queue-note hidden"></p>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+<!-- ════════════════════════════════════════════════════════════
+     FIREBASE REALTIME DATABASE — rooms are shared across devices.
+     This is what makes multiplayer work with NO server/backend:
+     every player's browser talks directly to Firebase.
+════════════════════════════════════════════════════════════ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import {
+  getDatabase, ref, set, get, update, onValue, off, remove, push, onDisconnect
+} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
+
+// ── PASTE YOUR FIREBASE CONFIG HERE ──────────────────────────
+// 1. Go to https://console.firebase.google.com
+// 2. Create a project → Add a web app → copy the config below
+// 3. In the console go to Build → Realtime Database → Create database
+//    (start in test mode so no auth is needed)
+//
+// NOTE: the config below is the same project used by the Orthodox
+// Bible Game that was sent along with this one. Reusing it is totally
+// fine — Firebase web API keys are not secret, and this game stores its
+// data under a different top-level path ("guessPictureRooms") so the
+// two games never collide. Swap in your own project's config any time
+// you like; nothing else in this file needs to change.
+const firebaseConfig = {
+  apiKey: "AIzaSyBvkopSo6KSVXg4PJAgPk1rbEHkZfJ6M4w",
+  authDomain: "guessthepic-f73bc.firebaseapp.com",
+  databaseURL: "https://guessthepic-f73bc-default-rtdb.firebaseio.com",
+  projectId: "guessthepic-f73bc",
+  storageBucket: "guessthepic-f73bc.firebasestorage.app",
+  messagingSenderId: "952159382207",
+  appId: "1:952159382207:web:b7e4750bf4fb408673740a"
+};
+// ─────────────────────────────────────────────────────────────
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+window._db = db;
+window._ref = ref;
+window._set = set;
+window._get = get;
+window._update = update;
+window._onValue = onValue;
+window._off = off;
+window._remove = remove;
+window._push = push;
+window._onDisconnect = onDisconnect;
+
+window._firebaseReady = true;
+document.dispatchEvent(new Event('firebaseReady'));
+</script>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// Guess My Picture — client logic
+// Pure HTML/CSS/JS, no build step, no server.
+// Realtime sync is powered by Firebase Realtime Database (see
+// the module script above). Everything else below is plain JS.
+// ════════════════════════════════════════════════════════════
+
+const ROOT = 'guessPictureRooms';
+const POINTS_TABLE = [500, 400, 300, 200, 100];
+
+// ── Tiny helpers ───────────────────────────────────────────────────────────
+function $(id) { return document.getElementById(id); }
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function generateId() {
+  if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+  return 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+function getOrCreatePlayerId() {
+  let id = sessionStorage.getItem('gmp_playerId');
+  if (!id) {
+    id = generateId();
+    sessionStorage.setItem('gmp_playerId', id);
+  }
+  return id;
+}
+
+function playerColor(id) {
+  const colors = ['#ff2d78','#00e5ff','#ffd600','#39ff14','#ff6d00','#d500f9','#00e676','#ff1744','#2979ff','#ffea00'];
+  let hash = 0;
+  for (const c of String(id)) hash = (hash * 31 + c.charCodeAt(0)) & 0xffffff;
+  return colors[Math.abs(hash) % colors.length];
+}
+
+function showToast(msg, type = 'info', duration = 3500) {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  $('toastContainer').appendChild(t);
+  setTimeout(() => t.remove(), duration);
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  const el = $(`${name}Screen`);
+  if (el) el.classList.remove('hidden');
+  state.phase = name;
+}
+
+function spawnConfetti(n = 80) {
+  const colors = ['#ff2d78','#00e5ff','#ffd600','#39ff14','#ff6d00','#d500f9'];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left:${Math.random()*100}vw;
+      top:-20px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      width:${6+Math.random()*10}px;
+      height:${6+Math.random()*10}px;
+      animation-duration:${1.5+Math.random()*2}s;
+      animation-delay:${Math.random()*.8}s;
+    `;
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+
+// ── Sounds (Web Audio, no audio files needed) ──────────────────────────────
+const Sounds = (() => {
+  let ctx = null;
+  function getCtx() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+  function beep(freq, duration, type = 'sine', vol = 0.2) {
+    try {
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, c.currentTime);
+      gain.gain.setValueAtTime(vol, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + duration);
+    } catch(e) {}
+  }
+  return {
+    join()    { beep(440, .12); setTimeout(() => beep(660, .18), 100); },
+    send()    { beep(880, .07, 'square', .1); },
+    correct() { [523,659,784,1047].forEach((f,i) => setTimeout(() => beep(f, .18, 'sine', .25), i*80)); },
+    wrong()   { beep(200, .3, 'sawtooth', .15); },
+    vote()    { beep(330, .1, 'sine', .15); },
+    approve() { beep(523, .12); setTimeout(() => beep(784, .2), 80); },
+    reject()  { beep(330, .1); setTimeout(() => beep(220, .25), 80); },
+    gameOver(){ [784,988,1175,1319,1568].forEach((f,i) => setTimeout(() => beep(f,.2,'sine',.3), i*120)); }
+  };
+})();
+
+// ── State ──────────────────────────────────────────────────────────────────
+const state = {
+  myId: getOrCreatePlayerId(),
+  myName: '',
+  roomCode: null,
+  phase: 'home',
+  room: null,         // last known full room snapshot
+  lastRoomPhase: null,
+  activeVoteId: null,
+  voteResultShown: false,
+  roomRef: null
+};
+
+// Show the "still connecting" banner if Firebase never reports ready
+setTimeout(() => {
+  if (!window._firebaseReady) $('fbNotice').style.display = 'block';
+}, 2500);
+
+// ── Firebase shortcuts (filled in once the module script runs) ────────────
+function db()    { return window._db; }
+function fref(p)  { return window._ref(window._db, p); }
+function fset(p, v)    { return window._set(fref(p), v); }
+function fget(p)       { return window._get(fref(p)); }
+function fupdate(p, v) { return window._update(fref(p), v); }
+function fremove(p)    { return window._remove(fref(p)); }
+function fpush(p)      { return window._push(fref(p)); }
+function fonDisconnect(p) { return window._onDisconnect(fref(p)); }
+
+function roomPath(code, suffix = '') {
+  return `${ROOT}/${code}${suffix ? '/' + suffix : ''}`;
+}
+
+async function waitForFirebase() {
+  if (window._firebaseReady) return;
+  await new Promise(resolve => {
+    document.addEventListener('firebaseReady', resolve, { once: true });
+    setTimeout(resolve, 8000); // don't hang forever
+  });
+}
+
+// ── Room creation / joining ─────────────────────────────────────────────────
+async function createRoom(name) {
+  await waitForFirebase();
+  if (!window._firebaseReady) return showToast('Still connecting — try again in a moment.', 'error');
+
+  let code = generateRoomCode();
+  try {
+    // Avoid (very unlikely) collisions with an existing room
+    for (let i = 0; i < 5; i++) {
+      const snap = await fget(roomPath(code));
+      if (!snap.exists()) break;
+      code = generateRoomCode();
+    }
+
+    const myId = state.myId;
+    const roomData = {
+      host: myId,
+      phase: 'lobby',
+      round: 0,       // increments each new round, no cap
+      createdAt: Date.now(),
+
+      players: {
+        [myId]: { name, score: 0, done: false, forfeited: false, assignedImage: null, joinedAt: Date.now() }
+      },
+      pendingVotes: {},
+      chat: {}
+    };
+
+    await fset(roomPath(code), roomData);
+    state.myName = name;
+    enterRoom(code);
+    Sounds.join();
+  } catch (e) {
+    showToast('Could not create room: ' + e.message, 'error');
+  }
+}
+
+async function joinRoom(name, code) {
+  await waitForFirebase();
+  if (!window._firebaseReady) return showToast('Still connecting — try again in a moment.', 'error');
+
+  try {
+    const snap = await fget(roomPath(code));
+    if (!snap.exists()) return showToast('No room with that code.', 'error');
+    const room = snap.val();
+    const players = room.players || {};
+
+    if (room.phase !== 'lobby') return showToast('Game already in progress.', 'error');
+
+    const myId = state.myId;
+    await fupdate(roomPath(code, `players/${myId}`), {
+      name, score: 0, done: false, forfeited: false, assignedImage: null, joinedAt: Date.now()
+    });
+
+    state.myName = name;
+    enterRoom(code);
+    addChat(code, { type: 'system', text: `${name} joined the room!` });
+    Sounds.join();
+  } catch (e) {
+    showToast('Could not join room: ' + e.message, 'error');
+  }
+}
+
+function enterRoom(code) {
+  state.roomCode = code;
+
+  // If our connection drops, automatically remove us from the room
+  fonDisconnect(roomPath(code, `players/${state.myId}`)).remove().catch(() => {});
+
+  const r = fref(roomPath(code));
+  state.roomRef = r;
+  window._onValue(r, onRoomSnapshot);
+}
+
+async function leaveRoom() {
+  const code = state.roomCode;
+  if (code) {
+    try {
+      await fonDisconnect(roomPath(code, `players/${state.myId}`)).cancel();
+      await fremove(roomPath(code, `players/${state.myId}`));
+    } catch (e) {}
+    try { window._off(fref(roomPath(code))); } catch (e) {}
+  }
+  state.roomCode = null;
+  state.room = null;
+  state.activeVoteId = null;
+  closeVoteOverlayImmediate();
+  showScreen('home');
+}
+
+// ── Main realtime listener ──────────────────────────────────────────────────
+function normalizeRoom(val) {
+  val = val || {};
+  val.players = val.players || {};
+  val.pendingVotes = val.pendingVotes || {};
+  val.chat = val.chat || {};
+  return val;
+}
+
+function onRoomSnapshot(snap) {
+  if (!snap.exists()) {
+    showToast('This room no longer exists.', 'error');
+    leaveRoom();
+    return;
+  }
+  const room = normalizeRoom(snap.val());
+  state.room = room;
+
+  maybeClaimHost(room);
+  if (room.phase === 'playing') maybeAdvanceRoundEnd(room);
+
+  if (state.lastRoomPhase !== room.phase) {
+    onPhaseEnter(room.phase, room);
+    state.lastRoomPhase = room.phase;
+  }
+
+  switch (room.phase) {
+    case 'lobby':     showScreen('lobby');     renderLobby(room);     break;
+    case 'assigning': showScreen('assigning'); renderAssigning(room); break;
+    case 'playing':   showScreen('playing');   renderPlaying(room);   break;
+    case 'roundEnd':  showScreen('roundEnd'); renderRoundEnd(room); break;
+    case 'gameOver':  showScreen('gameOver');  renderGameOver(room);  break;
+  }
+
+  renderVoteOverlay(room);
+  renderChat(room);
+  updateHostControls(room);
+}
+
+function onPhaseEnter(phase, room) {
+  if (phase === 'assigning') {
+    clearUploadUI();
+  } else if (phase === 'playing') {
+    $('guessInput').disabled = false;
+    $('submitGuessBtn').disabled = false;
+    $('forfeitBtn').disabled = false;
+    $('guessResult').style.display = 'none';
+  } else if (phase === 'gameOver') {
+    spawnConfetti();
+    Sounds.gameOver();
+  }
+}
+
+// ── Host migration & round-end safety net (idempotent, any client can run) ──
+function maybeClaimHost(room) {
+  const ids = Object.keys(room.players || {});
+  if (ids.length === 0) return;
+  if (ids.includes(room.host)) return;
+
+  let newHostId = ids[0];
+  let earliest = room.players[ids[0]].joinedAt || 0;
+  for (const id of ids) {
+    const j = room.players[id].joinedAt || 0;
+    if (j < earliest) { earliest = j; newHostId = id; }
+  }
+  if (newHostId === state.myId) {
+    fupdate(roomPath(state.roomCode), { host: state.myId }).catch(() => {});
+  }
+}
+
+function maybeAdvanceRoundEnd(room) {
+  // When all players have guessed, forfeited, or had no image, end the round
+  const players = Object.values(room.players || {});
+  if (players.length === 0) return;
+  const allDone = players.every(p => p.done || p.forfeited || !p.assignedImage);
+  if (allDone) {
+    fupdate(roomPath(state.roomCode), { phase: 'roundEnd' }).catch(() => {});
+  }
+}
+
+// ── Host-only UI toggling ────────────────────────────────────────────────────
+function updateHostControls(room) {
+  const isHost = room.host === state.myId;
+
+  if ($('startGameBtn')) {
+    $('startGameBtn').classList.toggle('hidden', !isHost);
+    $('waitingMsg').style.display = isHost ? 'none' : '';
+  }
+  if ($('startPlayingBtn')) {
+    $('startPlayingBtn').classList.toggle('hidden', !isHost);
+    $('hostStartPanel').style.display = isHost ? '' : 'none';
+  }
+  if ($('endGameBtn')) {
+    $('endGameBtn').classList.toggle('hidden', !isHost);
+  }
+  if ($('nextRoundBtn')) {
+    $('nextRoundBtn').classList.toggle('hidden', !isHost);
+    $('hostEndGameBtn').classList.toggle('hidden', !isHost);
+    $('waitingNextRound').style.display = isHost ? 'none' : '';
+  }
+
+  if ($('playAgainBtn')) {
+    $('playAgainBtn').classList.toggle('hidden', !isHost);
+  }
+}
+
+// ── Lobby ────────────────────────────────────────────────────────────────────
+function renderLobby(room) {
+  const players = room.players || {};
+  const ids = Object.keys(players);
+  $('playerCount').textContent = ids.length;
+  $('lobbyRoomCode').textContent = state.roomCode;
+
+  const grid = $('playerGrid');
+  grid.innerHTML = '';
+  ids.forEach(id => {
+    const p = players[id];
+    const isMe = id === state.myId;
+    const isHost = id === room.host;
+    const card = document.createElement('div');
+    card.className = `player-card${isHost ? ' host' : ''}`;
+    card.innerHTML = `
+      <div class="player-avatar" style="color:${playerColor(id)}">${isMe ? '😊' : '👤'}</div>
+      <div class="player-name">${escHtml(p.name)} ${isMe ? '<span style="color:var(--neon-cyan)">(you)</span>' : ''}</div>
+      ${isHost ? '<div class="player-host-tag">👑 Host</div>' : ''}
+    `;
+    grid.appendChild(card);
+  });
+}
+
+async function startGame() {
+  const room = state.room;
+  if (!room || room.host !== state.myId) return;
+  const players = room.players || {};
+  if (Object.keys(players).length < 2) return showToast('Need at least 2 players to start.', 'error');
+
+  const resetPlayers = {};
+  Object.entries(players).forEach(([id, p]) => {
+    resetPlayers[id] = { ...p, score: 0, done: false, forfeited: false, assignedImage: null };
+  });
+
+  await fupdate(roomPath(state.roomCode), {
+    round: 1, phase: 'assigning',
+    players: resetPlayers,
+    pendingVotes: {},
+    chat: {}
+  });
+}
+
+// ── Assigning ─────────────────────────────────────────────────────────────
+const uploadState = { dataUrl: null };
+
+function renderAssigning(room) {
+  const players = room.players || {};
+  const sel = $('targetPlayerSelect');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— Select a player —</option>';
+  Object.entries(players).forEach(([id, p]) => {
+    if (id === state.myId) return;
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = p.name;
+    sel.appendChild(opt);
+  });
+  if (prev) sel.value = prev;
+
+  const list = $('assignmentStatusList');
+  list.innerHTML = '';
+  Object.entries(players).forEach(([id, p]) => {
+    if (id === state.myId) return;
+    const item = document.createElement('div');
+    item.className = `assignment-status-item${p.assignedImage ? ' has-image' : ''}`;
+    item.innerHTML = `
+      <span class="asl-icon">${p.assignedImage ? '✅' : '⏳'}</span>
+      <span class="asl-name">${escHtml(p.name)}</span>
+      <span class="badge ${p.assignedImage ? 'badge-green' : 'badge-muted'}">${p.assignedImage ? 'Ready' : 'Waiting'}</span>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function clearUploadUI() {
+  uploadState.dataUrl = null;
+  const preview = $('uploadPreview');
+  if (preview) { preview.src = ''; preview.classList.add('hidden'); }
+  const fileInput = $('fileInput');
+  if (fileInput) fileInput.value = '';
+  const urlInput = $('imageUrlInput');
+  if (urlInput) urlInput.value = '';
+  const labelInput = $('imageLabelInput');
+  if (labelInput) labelInput.value = '';
+  const sel = $('targetPlayerSelect');
+  if (sel) sel.value = '';
+}
+
+function compressImage(file, maxDim = 800, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) { height = Math.round(height * maxDim / width); width = maxDim; }
+          else { width = Math.round(width * maxDim / height); height = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Could not read image'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleFileUpload(file) {
+  if (!file.type.startsWith('image/')) return showToast('Please select an image file!', 'error');
+  if (file.size > 15 * 1024 * 1024) return showToast('File too large (max 15MB)', 'error');
+
+  try {
+    showToast('Processing image…', 'info', 1200);
+    const dataUrl = await compressImage(file);
+    uploadState.dataUrl = dataUrl;
+    const preview = $('uploadPreview');
+    preview.src = dataUrl;
+    preview.classList.remove('hidden');
+    showToast('Image ready!', 'success');
+  } catch (e) {
+    showToast('Could not process that image.', 'error');
+  }
+}
+
+async function submitAssignment() {
+  const room = state.room;
+  if (!room || room.phase !== 'assigning') return;
+
+  const toId = $('targetPlayerSelect').value;
+  const label = $('imageLabelInput').value.trim();
+  const imageUrl = uploadState.dataUrl || $('imageUrlInput').value.trim();
+
+  if (!toId) return showToast('Select a player to assign to!', 'error');
+  if (toId === state.myId) return showToast('Cannot assign to yourself.', 'error');
+  if (!imageUrl) return showToast('Upload an image or paste a URL!', 'error');
+  if (!label) return showToast('Enter a secret label (the answer)!', 'error');
+
+  const fromPlayer = room.players[state.myId];
+  const toPlayer = room.players[toId];
+  if (!fromPlayer || !toPlayer) return;
+
+  const voteId = generateId();
+  await fset(roomPath(state.roomCode, `pendingVotes/${voteId}`), {
+    imageUrl, label,
+    fromId: state.myId, fromName: fromPlayer.name,
+    toId, toName: toPlayer.name,
+    votes: {}, result: null, createdAt: Date.now()
+  });
+
+  showToast('Image submitted for voting!', 'info');
+  clearUploadUI();
+}
+
+async function startPlaying() {
+  const room = state.room;
+  if (!room || room.host !== state.myId || room.phase !== 'assigning') return;
+
+  const players = room.players || {};
+  const withImages = Object.values(players).filter(p => p.assignedImage).length;
+  if (withImages === 0) return showToast('No images assigned yet!', 'error');
+
+  const updates = { phase: 'playing' };
+  Object.entries(players).forEach(([id, p]) => {
+    if (!p.assignedImage) updates[`players/${id}/done`] = true;
+  });
+
+  await fupdate(roomPath(state.roomCode), updates);
+  addChat(state.roomCode, { type: 'system', text: '🎮 Game started! Ask questions to guess your image.' });
+}
+
+// ── Voting ───────────────────────────────────────────────────────────────
+function pendingVoteEntries(room, { onlyMine = false } = {}) {
+  const entries = Object.entries(room.pendingVotes || {});
+  return entries
+    .filter(([, v]) => !v.result && (!onlyMine || (v.toId !== state.myId && (!v.votes || v.votes[state.myId] === undefined))))
+    .sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0));
+}
+
+function renderVoteOverlay(room) {
+  if (state.activeVoteId) {
+    const v = room.pendingVotes[state.activeVoteId];
+    if (!v) {
+      closeVoteOverlayImmediate();
+      maybeShowNextVote(room);
+      return;
+    }
+    if (v.result && !state.voteResultShown) {
+      state.voteResultShown = true;
+      showVoteResultUI(v);
+      setTimeout(() => {
+        closeVoteOverlayImmediate();
+        if (state.room) maybeShowNextVote(state.room);
+      }, 2200);
+      return;
+    }
+    if (!v.result) {
+      updateVoteTallyUI(room, v);
+    }
+    return;
+  }
+  maybeShowNextVote(room);
+}
+
+function maybeShowNextVote(room) {
+  const entries = pendingVoteEntries(room, { onlyMine: true });
+  if (entries.length === 0) return;
+  const [id, v] = entries[0];
+  state.activeVoteId = id;
+  state.voteResultShown = false;
+  openVoteOverlayUI(room, id, v);
+  Sounds.vote();
+}
+
+function openVoteOverlayUI(room, voteId, v) {
+  $('voteDesc').textContent = `${v.fromName} wants to assign this image to ${v.toName}`;
+  $('voteImage').src = v.imageUrl;
+  $('voteActions').style.display = 'flex';
+  $('voteResultMsg').classList.add('hidden');
+  $('approveBtn').disabled = false;
+  $('rejectBtn').disabled = false;
+  updateVoteTallyUI(room, v);
+
+  const queueCount = pendingVoteEntries(room, { onlyMine: true }).length - 1;
+  const note = $('voteQueueNote');
+  if (queueCount > 0) {
+    note.textContent = `+${queueCount} more vote${queueCount > 1 ? 's' : ''} waiting after this one`;
+    note.classList.remove('hidden');
+  } else {
+    note.classList.add('hidden');
+  }
+
+  $('voteOverlay').classList.remove('hidden');
+}
+
+function updateVoteTallyUI(room, v) {
+  const eligible = Object.keys(room.players || {}).filter(id => id !== v.toId);
+  const votes = v.votes || {};
+  const voted = Object.keys(votes).filter(id => eligible.includes(id)).length;
+  const approvals = Object.entries(votes).filter(([id, val]) => eligible.includes(id) && val).length;
+  const rejections = voted - approvals;
+  const pct = eligible.length > 0 ? (voted / eligible.length) * 100 : 0;
+  $('voteBarFill').style.width = pct + '%';
+  $('voteTallyText').textContent = `${voted} / ${eligible.length} voted — 👍 ${approvals}  👎 ${rejections}`;
+}
+
+function showVoteResultUI(v) {
+  $('voteActions').style.display = 'none';
+  const msg = $('voteResultMsg');
+  msg.classList.remove('hidden');
+  const votes = v.votes || {};
+  const approvals = Object.values(votes).filter(Boolean).length;
+  const rejections = Object.values(votes).length - approvals;
+  if (v.result === 'approved') {
+    msg.style.color = 'var(--neon-green)';
+    msg.textContent = `✅ Approved! ${v.toName} gets the image. (${approvals} vs ${rejections})`;
+    Sounds.approve();
+  } else {
+    msg.style.color = '#ff5252';
+    msg.textContent = `❌ Rejected! (${rejections} vs ${approvals})`;
+    Sounds.reject();
+  }
+}
+
+function closeVoteOverlayImmediate() {
+  $('voteOverlay').classList.add('hidden');
+  state.activeVoteId = null;
+  state.voteResultShown = false;
+}
+
+async function castVote(approve) {
+  const voteId = state.activeVoteId;
+  if (!voteId) return;
+  const room = state.room;
+  if (!room) return;
+  const vote = room.pendingVotes[voteId];
+  if (!vote || vote.result) return;
+
+  $('approveBtn').disabled = true;
+  $('rejectBtn').disabled = true;
+
+  await fupdate(roomPath(state.roomCode, `pendingVotes/${voteId}/votes`), { [state.myId]: approve });
+
+  // Whoever casts the deciding vote resolves it (simple, race-tolerant —
+  // a rare double-resolve is harmless, like the buzzer in the Bible game).
+  try {
+    const snap = await fget(roomPath(state.roomCode, `pendingVotes/${voteId}`));
+    if (!snap.exists()) return;
+    const v = snap.val();
+    if (v.result) return;
+
+    const eligible = Object.keys(room.players || {}).filter(id => id !== v.toId);
+    const votes = v.votes || {};
+    const votedIds = Object.keys(votes).filter(id => eligible.includes(id));
+    const remaining = eligible.filter(id => !votedIds.includes(id));
+    if (remaining.length > 0) return;
+
+    const approvals = votedIds.filter(id => votes[id]).length;
+    const rejections = votedIds.length - approvals;
+    const approved = approvals > rejections;
+
+    const updates = {};
+    updates[`${ROOT}/${state.roomCode}/pendingVotes/${voteId}/result`] = approved ? 'approved' : 'rejected';
+    if (approved) {
+      updates[`${ROOT}/${state.roomCode}/players/${v.toId}/assignedImage`] = { url: v.imageUrl, label: v.label };
+    }
+    await window._update(fref(''), updates);
+
+    addChat(state.roomCode, {
+      type: 'system',
+      text: approved
+        ? `✅ ${v.fromName} assigned an image to ${v.toName}! (${approvals} approved)`
+        : `❌ Image for ${v.toName} was rejected. (${rejections} rejected)`
+    });
+
+    setTimeout(() => {
+      fremove(roomPath(state.roomCode, `pendingVotes/${voteId}`)).catch(() => {});
+    }, 3000);
+  } catch (e) { /* non-fatal */ }
+}
+
+// ── Playing ─────────────────────────────────────────────────────────────
+function renderPlaying(room) {
+  const players = room.players || {};
+  const grid = $('imagesGrid');
+  grid.innerHTML = '';
+
+  Object.entries(players).forEach(([id, p]) => {
+    const isMe = id === state.myId;
+    const card = document.createElement('div');
+    card.className = 'image-card' + ((p.done || p.forfeited) ? ' done-player' : '');
+
+    if (isMe) {
+      card.innerHTML = `
+        <div class="my-image-hidden">
+          🙈
+          <p>Your image!</p>
+          <p style="font-size:.7rem;">Ask questions to guess it</p>
+        </div>
+        <div class="image-card-footer">
+          <span class="image-card-name" style="color:var(--neon-pink)">${escHtml(p.name)} (you)</span>
+          <span class="image-card-status">${p.done ? '✅' : p.forfeited ? '🏳️' : '🤔'}</span>
+        </div>
+      `;
+    } else if (p.assignedImage) {
+      card.innerHTML = `
+        <img src="${escHtml(p.assignedImage.url)}" alt="Image for ${escHtml(p.name)}" loading="lazy"
+             onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22140%22><rect width=%22160%22 height=%22140%22 fill=%22%231e1e38%22/><text x=%2280%22 y=%2280%22 text-anchor=%22middle%22 fill=%22%237070a0%22 font-size=%2240%22>🖼️</text></svg>'" />
+        <div class="image-card-footer">
+          <span class="image-card-name">${escHtml(p.name)}</span>
+          <span class="image-card-status">${p.done ? '✅' : p.forfeited ? '🏳️' : ''}</span>
+        </div>
+      `;
+    } else {
+      card.innerHTML = `
+        <div class="my-image-hidden" style="height:100px;">
+          <span>📭</span>
+          <p>No image</p>
+        </div>
+        <div class="image-card-footer">
+          <span class="image-card-name">${escHtml(p.name)}</span>
+          <span class="badge badge-muted">Skipped</span>
+        </div>
+      `;
+    }
+    grid.appendChild(card);
+  });
+
+  const statusList = $('playerStatusList');
+  statusList.innerHTML = '';
+  Object.entries(players).forEach(([id, p]) => {
+    const item = document.createElement('div');
+    item.className = 'psl-item';
+    const icon = p.done ? '✅' : p.forfeited ? '🏳️' : p.assignedImage ? '🤔' : '📭';
+    const label = p.done ? 'Guessed!' : p.forfeited ? 'Forfeited' : p.assignedImage ? 'Still guessing…' : 'No image';
+    item.innerHTML = `
+      <span class="psl-icon">${icon}</span>
+      <span style="flex:1;font-weight:700;">${escHtml(p.name)}${id === state.myId ? ' <span style="color:var(--neon-cyan)">(you)</span>' : ''}</span>
+      <span class="badge ${p.done ? 'badge-green' : p.forfeited ? 'badge-muted' : 'badge-pink'}">${label}</span>
+    `;
+    statusList.appendChild(item);
+  });
+
+  const me = players[state.myId];
+  const locked = !me || me.done || me.forfeited;
+  $('guessInput').disabled = locked;
+  $('submitGuessBtn').disabled = locked;
+  $('forfeitBtn').disabled = locked;
+}
+
+async function submitGuess(guessRaw) {
+  const guess = guessRaw.trim();
+  if (!guess) return;
+  const room = state.room;
+  if (!room || room.phase !== 'playing') return;
+  const player = room.players[state.myId];
+  if (!player || player.done || player.forfeited || !player.assignedImage) return;
+
+  const correct = guess.toLowerCase() === player.assignedImage.label.trim().toLowerCase();
+  const el = $('guessResult');
+
+  if (correct) {
+    const correctSoFar = Object.values(room.players).filter(p => p.done && !p.forfeited).length;
+    const points = POINTS_TABLE[Math.min(correctSoFar, POINTS_TABLE.length - 1)];
+
+    await fupdate(roomPath(state.roomCode, `players/${state.myId}`), {
+      score: (player.score || 0) + points,
+      done: true
+    });
+
+    el.textContent = `🎉 Correct! "${guess}" — +${points} points!`;
+    el.className = 'guess-result correct';
+    el.style.display = 'block';
+    Sounds.correct();
+
+    $('guessInput').disabled = true;
+    $('submitGuessBtn').disabled = true;
+    $('forfeitBtn').disabled = true;
+
+    addChat(state.roomCode, { type: 'system', text: `🎉 ${player.name} guessed correctly! +${points} pts` });
+  } else {
+    el.textContent = `❌ Wrong guess: "${guess}". Keep trying!`;
+    el.className = 'guess-result wrong';
+    el.style.display = 'block';
+    Sounds.wrong();
+    setTimeout(() => { el.style.display = 'none'; }, 2500);
+
+    addChat(state.roomCode, { type: 'system', text: `❓ ${player.name} made a guess... (wrong)` });
+  }
+}
+
+async function forfeit() {
+  const room = state.room;
+  if (!room || room.phase !== 'playing') return;
+  const player = room.players[state.myId];
+  if (!player || player.done || player.forfeited) return;
+
+  await fupdate(roomPath(state.roomCode, `players/${state.myId}`), { forfeited: true });
+  addChat(state.roomCode, { type: 'system', text: `🏳️ ${player.name} forfeited their turn.` });
+}
+
+// ── Chat ───────────────────────────────────────────────────────────────────
+function addChat(code, msg) {
+  const msgRef = fpush(roomPath(code, 'chat'));
+  window._set(msgRef, { ...msg, playerId: msg.playerId || null, playerName: msg.playerName || null, ts: Date.now() }).catch(() => {});
+}
+
+function sendChatMessage(text) {
+  text = text.trim();
+  if (!text || !state.room) return;
+  const me = state.room.players[state.myId];
+  addChat(state.roomCode, { type: 'chat', playerId: state.myId, playerName: me ? me.name : state.myName, text: text.slice(0, 300) });
+  Sounds.send();
+}
+
+let lastRenderedChatKeys = '';
+function renderChat(room) {
+  const box = $('chatMessages');
+  if (!box || state.phase !== 'playing') return;
+  const entries = Object.entries(room.chat || {}).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+  const key = entries.map(([id]) => id).join(',');
+  if (key === lastRenderedChatKeys) return;
+  lastRenderedChatKeys = key;
+
+  box.innerHTML = '';
+  entries.forEach(([, msg]) => {
+    const el = document.createElement('div');
+    el.className = `chat-msg ${msg.type}`;
+    if (msg.type === 'system') {
+      el.textContent = msg.text;
+    } else {
+      el.innerHTML = `<span class="msg-author" style="color:${playerColor(msg.playerId)}">${escHtml(msg.playerName)}:</span>${escHtml(msg.text)}`;
+    }
+    box.appendChild(el);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+// ── Round end ────────────────────────────────────────────────────────────
+function renderRoundEnd(room) {
+  $('roundEndSubtitle').textContent = `Round ${room.round} complete — keep going or end the game!`;
+
+  const grid = $('revealGrid');
+  grid.innerHTML = '';
+  Object.values(room.players || {}).forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'reveal-card' + (!p.assignedImage ? ' no-image' : (p.done && !p.forfeited) ? ' correct' : ' wrong');
+
+    const imgHtml = p.assignedImage
+      ? `<img src="${escHtml(p.assignedImage.url)}" alt="Image" onerror="this.style.display='none'" />`
+      : '';
+
+    card.innerHTML = `
+      ${imgHtml}
+      <div class="reveal-card-body">
+        <div class="reveal-card-name">${escHtml(p.name)}</div>
+        ${p.assignedImage
+          ? `<div style="color:var(--text-muted);font-size:.78rem;margin-top:2px;">Answer: <strong style="color:var(--neon-gold)">${escHtml(p.assignedImage.label)}</strong></div>`
+          : '<div style="color:var(--text-muted);font-size:.78rem;">No image</div>'}
+        <div class="reveal-card-status">${!p.assignedImage ? '➖' : (p.done && !p.forfeited) ? '🎉' : '😅'}</div>
+        <div class="reveal-card-pts">${p.score} pts</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  renderLeaderboard('roundEndLeaderboard', room.players);
+}
+
+async function nextRound() {
+  const room = state.room;
+  if (!room || room.host !== state.myId || room.phase !== 'roundEnd') return;
+
+  const resetPlayers = {};
+  Object.entries(room.players).forEach(([id, p]) => {
+    resetPlayers[id] = { ...p, assignedImage: null, done: false, forfeited: false };
+  });
+
+  // No round cap — always go to next round until host hits End Game
+  await fupdate(roomPath(state.roomCode), {
+    round: room.round + 1,
+    phase: 'assigning',
+    pendingVotes: {},
+    chat: {},
+    players: resetPlayers
+  });
+}
+
+async function endGame() {
+  const room = state.room;
+  if (!room || room.host !== state.myId) return;
+  // Host-only — ends whenever they decide, no round cap
+  await fupdate(roomPath(state.roomCode), { phase: 'gameOver' });
+}
+
+// ── Game over ────────────────────────────────────────────────────────────
+function renderGameOver(room) {
+  const sorted = Object.values(room.players || {}).sort((a, b) => b.score - a.score);
+  const winner = sorted[0];
+  $('winnerAnnounce').textContent = winner
+    ? `🥇 ${winner.name} wins with ${winner.score} points!`
+    : 'Nobody scored this game!';
+  renderLeaderboard('finalLeaderboard', room.players);
+}
+
+async function returnToLobby() {
+  const room = state.room;
+  if (!room || room.host !== state.myId) return;
+
+  const resetPlayers = {};
+  Object.entries(room.players).forEach(([id, p]) => {
+    resetPlayers[id] = { ...p, score: 0, done: false, forfeited: false, assignedImage: null };
+  });
+
+  await fupdate(roomPath(state.roomCode), {
+    phase: 'lobby', round: 0, pendingVotes: {}, chat: {}, players: resetPlayers
+  });
+}
+
+function renderLeaderboard(elId, playersObj) {
+  const players = Object.entries(playersObj || {}).map(([id, p]) => ({ id, ...p }));
+  const sorted = [...players].sort((a, b) => b.score - a.score);
+  const el = $(elId);
+  el.innerHTML = '';
+  const medals = ['🥇', '🥈', '🥉'];
+  sorted.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = 'lb-item';
+    li.innerHTML = `
+      <span class="lb-rank">${medals[i] || (i + 1)}</span>
+      <span class="lb-name">${escHtml(p.name)}${p.id === state.myId ? ' <span style="color:var(--neon-cyan)">(you)</span>' : ''}</span>
+      <span class="lb-score">${p.score}</span>
+    `;
+    el.appendChild(li);
+  });
+}
+
+// ── Event wiring ─────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Prefill room code from a shareable link like ?room=ABCD
+  const params = new URLSearchParams(location.search);
+  const roomParam = params.get('room');
+  if (roomParam) $('roomCodeInput').value = roomParam.toUpperCase();
+
+  // ── Home ──
+  $('createRoomBtn').addEventListener('click', () => {
+    const name = $('playerNameInput').value.trim();
+    if (!name) return showToast('Enter your name first!', 'error');
+    createRoom(name);
+  });
+
+  $('joinRoomBtn').addEventListener('click', () => {
+    const name = $('playerNameInput').value.trim();
+    const code = $('roomCodeInput').value.trim().toUpperCase();
+    if (!name) return showToast('Enter your name first!', 'error');
+    if (!code) return showToast('Enter a room code!', 'error');
+    joinRoom(name, code);
+  });
+
+  ['playerNameInput', 'roomCodeInput'].forEach(id => {
+    $(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        if (id === 'playerNameInput') $('createRoomBtn').click();
+        else $('joinRoomBtn').click();
+      }
+    });
+  });
+
+  // ── Lobby ──
+  $('startGameBtn').addEventListener('click', startGame);
+  $('leaveLobbyBtn').addEventListener('click', leaveRoom);
+  $('copyCodeBtn').addEventListener('click', () => {
+    const code = state.roomCode || '';
+    const url = `${location.origin}${location.pathname}?room=${code}`;
+    const text = `${code}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => showToast('Room code copied!', 'success', 1800));
+    }
+    // Also try to copy a shareable join link as a courtesy in the toast text
+    showToast(`Code: ${code} — share link: ${url}`, 'info', 5000);
+  });
+
+  // ── Assigning ──
+  $('uploadZone').addEventListener('dragover', e => { e.preventDefault(); $('uploadZone').classList.add('drag-over'); });
+  $('uploadZone').addEventListener('dragleave', () => $('uploadZone').classList.remove('drag-over'));
+  $('uploadZone').addEventListener('drop', e => {
+    e.preventDefault();
+    $('uploadZone').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFileUpload(file);
+  });
+  $('fileInput').addEventListener('change', e => {
+    if (e.target.files[0]) handleFileUpload(e.target.files[0]);
+  });
+  $('imageUrlInput').addEventListener('input', e => {
+    const url = e.target.value.trim();
+    if (url) {
+      uploadState.dataUrl = null; // a pasted URL takes priority over any earlier upload
+      const preview = $('uploadPreview');
+      preview.src = url;
+      preview.classList.remove('hidden');
+    }
+  });
+  $('submitAssignmentBtn').addEventListener('click', submitAssignment);
+  $('startPlayingBtn').addEventListener('click', startPlaying);
+
+  // ── Voting ──
+  $('approveBtn').addEventListener('click', () => castVote(true));
+  $('rejectBtn').addEventListener('click', () => castVote(false));
+
+  // ── Playing ──
+  $('submitGuessBtn').addEventListener('click', () => {
+    const val = $('guessInput').value;
+    submitGuess(val);
+    $('guessInput').value = '';
+  });
+  $('guessInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('submitGuessBtn').click();
+  });
+  $('forfeitBtn').addEventListener('click', () => {
+    if (!confirm("Are you sure you want to forfeit? You won't earn points this round.")) return;
+    forfeit();
+  });
+  $('endGameBtn').addEventListener('click', () => {
+    if (confirm('End the game for everyone?')) endGame();
+  });
+  document.querySelectorAll('[data-quick]').forEach(btn => {
+    btn.addEventListener('click', () => sendChatMessage(btn.dataset.quick));
+  });
+  $('sendChatBtn').addEventListener('click', () => {
+    sendChatMessage($('chatInput').value);
+    $('chatInput').value = '';
+  });
+  $('chatInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('sendChatBtn').click();
+  });
+
+  // ── Round end ──
+  $('nextRoundBtn').addEventListener('click', nextRound);
+  $('hostEndGameBtn').addEventListener('click', () => {
+    if (confirm('End the game for everyone?')) endGame();
+  });
+
+  // ── Game over ──
+  $('playAgainBtn').addEventListener('click', returnToLobby);
+  $('homeBtn').addEventListener('click', leaveRoom);
+});
+</script>
+</body>
+</html>
