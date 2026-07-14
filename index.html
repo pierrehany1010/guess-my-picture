@@ -1004,6 +1004,7 @@ function onRoomSnapshot(snap) {
 
   maybeClaimHost(room);
   if (room.phase === 'playing') maybeAdvanceRoundEnd(room);
+  maybeResolveVotes(room);
 
   if (state.lastRoomPhase !== room.phase) {
     onPhaseEnter(room.phase, room);
@@ -1353,6 +1354,10 @@ function showVoteResultUI(v) {
     msg.style.color = 'var(--neon-green)';
     msg.textContent = `✅ Approved! ${v.toName} gets the image. (${approvals} vs ${rejections})`;
     Sounds.approve();
+  } else if (v.result === 'tie') {
+    msg.style.color = 'var(--neon-gold)';
+    msg.textContent = `🤝 Tie vote (${approvals} vs ${rejections})! ${v.fromName} can submit a different image.`;
+    Sounds.vote();
   } else {
     msg.style.color = '#ff5252';
     msg.textContent = `❌ Rejected! (${rejections} vs ${approvals})`;
@@ -1377,44 +1382,69 @@ async function castVote(approve) {
   $('approveBtn').disabled = true;
   $('rejectBtn').disabled = true;
 
-  await fupdate(roomPath(state.roomCode, `pendingVotes/${voteId}/votes`), { [state.myId]: approve });
-
-  // Whoever casts the deciding vote resolves it (simple, race-tolerant —
-  // a rare double-resolve is harmless, like the buzzer in the Bible game).
   try {
-    const snap = await fget(roomPath(state.roomCode, `pendingVotes/${voteId}`));
-    if (!snap.exists()) return;
-    const v = snap.val();
-    if (v.result) return;
+    await fupdate(roomPath(state.roomCode, `pendingVotes/${voteId}/votes`), { [state.myId]: approve });
+    // Resolution itself happens in maybeResolveVotes(), which every connected
+    // client re-runs on each realtime update. That way the vote always gets
+    // resolved once everyone's in, even if two people vote at almost the same
+    // moment (previously only the "deciding" voter tried to resolve it, and a
+    // near-simultaneous vote could make the check miss and the game would
+    // freeze on the vote screen).
+  } catch (e) {
+    // Write failed (e.g. dropped connection) — let the player try again.
+    $('approveBtn').disabled = false;
+    $('rejectBtn').disabled = false;
+    showToast('Could not submit your vote — try again.', 'error');
+  }
+}
 
+// Runs on every realtime room update, for every connected client. Any
+// pending vote that has every eligible voter's ballot in gets resolved here,
+// so resolution never depends on one particular voter's click succeeding.
+// Firebase writes here are idempotent (same result every time), so it's
+// harmless if more than one client resolves the same vote at once.
+function maybeResolveVotes(room) {
+  const entries = Object.entries(room.pendingVotes || {}).filter(([, v]) => !v.result);
+  if (entries.length === 0) return;
+
+  entries.forEach(([voteId, v]) => {
     const eligible = Object.keys(room.players || {}).filter(id => id !== v.toId);
+    if (eligible.length === 0) return; // nobody left who can vote on this one
+
     const votes = v.votes || {};
     const votedIds = Object.keys(votes).filter(id => eligible.includes(id));
     const remaining = eligible.filter(id => !votedIds.includes(id));
-    if (remaining.length > 0) return;
+    if (remaining.length > 0) return; // still waiting on someone
 
     const approvals = votedIds.filter(id => votes[id]).length;
     const rejections = votedIds.length - approvals;
-    const approved = approvals > rejections;
+
+    let result;
+    if (approvals > rejections) result = 'approved';
+    else if (rejections > approvals) result = 'rejected';
+    else result = 'tie'; // exact 50/50 — let the submitter try a different image
 
     const updates = {};
-    updates[`${ROOT}/${state.roomCode}/pendingVotes/${voteId}/result`] = approved ? 'approved' : 'rejected';
-    if (approved) {
+    updates[`${ROOT}/${state.roomCode}/pendingVotes/${voteId}/result`] = result;
+    if (result === 'approved') {
       updates[`${ROOT}/${state.roomCode}/players/${v.toId}/assignedImage`] = { url: v.imageUrl, label: v.label };
     }
-    await window._update(fref(''), updates);
 
-    addChat(state.roomCode, {
-      type: 'system',
-      text: approved
-        ? `✅ ${v.fromName} assigned an image to ${v.toName}! (${approvals} approved)`
-        : `❌ Image for ${v.toName} was rejected. (${rejections} rejected)`
-    });
+    window._update(fref(''), updates).then(() => {
+      addChat(state.roomCode, {
+        type: 'system',
+        text: result === 'approved'
+          ? `✅ ${v.fromName} assigned an image to ${v.toName}! (${approvals} approved)`
+          : result === 'tie'
+            ? `🤝 Vote for ${v.toName}'s image was a tie (${approvals} vs ${rejections}) — ${v.fromName} can submit a different image.`
+            : `❌ Image for ${v.toName} was rejected. (${rejections} rejected)`
+      });
 
-    setTimeout(() => {
-      fremove(roomPath(state.roomCode, `pendingVotes/${voteId}`)).catch(() => {});
-    }, 3000);
-  } catch (e) { /* non-fatal */ }
+      setTimeout(() => {
+        fremove(roomPath(state.roomCode, `pendingVotes/${voteId}`)).catch(() => {});
+      }, 3000);
+    }).catch(() => {});
+  });
 }
 
 // ── Playing ─────────────────────────────────────────────────────────────
